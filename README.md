@@ -41,3 +41,4 @@ Copy a block in `levels.js`, give it a new `id`, and change the task, setup and 
 
 Needs Node 22 or newer. `git.test.js` runs the same scripts in the real `git` and compares every line, including commit hashes.
 It was written against Git 2.53. Other versions may word some messages differently.
+# Penguin-Git
