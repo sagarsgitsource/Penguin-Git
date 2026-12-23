@@ -1,0 +1,25 @@
+# Runs every test on each push. The git tests compare with the real git.
+name: Tests
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Show the git version the tests compare with
+        run: git --version
+      - name: Run tests
+        run: node --test test/*.test.js

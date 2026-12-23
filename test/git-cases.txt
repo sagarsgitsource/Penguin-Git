@@ -1,0 +1,200 @@
+=== first commits, status and log
+git init
+git status
+echo fish > a.txt; echo ice > b.txt; mkdir d; echo deep > d/c.txt
+git status
+git add a.txt
+git status
+git status -s
+git commit -m "Add fish"
+git add .
+git status
+git commit -m "Add the rest"
+git status
+git log
+git log --oneline
+git log --stat
+git log -p -1
+echo more >> a.txt; rm b.txt; echo new > n.txt
+git status
+git status -s
+git diff
+git diff --stat
+git commit -am "Change things"
+git show
+git show --stat HEAD~1
+git show HEAD~1:b.txt
+git ls-files
+git log --format='%h %an %s' -2
+git log --pretty=format:'%H|%ad|%s'
+git rev-parse HEAD HEAD~1 HEAD^{tree} HEAD:d
+git cat-file -p HEAD
+git cat-file -p HEAD^{tree}
+git cat-file -t HEAD:a.txt
+git ls-tree -r HEAD
+=== staging and undoing
+git init -q; printf 'one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n' > n.txt; echo x > x.txt; git add .; git commit -qm start
+sed -i 's/two/TWO/;s/nine/NINE/' n.txt; git diff
+git add n.txt; echo eleven >> n.txt; git status; git diff; git diff --staged; git diff HEAD
+git restore --staged n.txt; git status -s
+git restore n.txt; git status
+git rm x.txt; git status -s; git restore --staged x.txt; git status -s; git restore x.txt; git status -s
+git mv x.txt y.txt; git status; git commit -m "Rename x"
+git log --oneline --follow y.txt; git log --oneline y.txt; git log --oneline -- x.txt
+echo z > z.txt; git add z.txt; git rm --cached z.txt; git status -s
+git clean -n; git clean -f; git status -s; git clean
+echo q >> y.txt; git reset; git checkout -- y.txt; git status -s; git checkout y.txt
+git commit -m nothing
+git add nope.txt
+git restore nope.txt
+git add
+=== amend, reset and reflog
+git init -q; echo a > a; echo b > b; echo c > c; echo d > d; git add a; git commit -qm A; git add b; git commit -qm B; git add c; git commit -m C
+git commit --amend -m "C better"
+git add d; git commit --amend --no-edit
+git reset --soft HEAD~1; git status -s; git log --oneline
+git commit -qm again; git reset HEAD~1; git status -s
+git add .; git commit -qm third; git reset --hard HEAD~2; git status -s; git log --oneline
+git reflog
+git reset --hard HEAD@{1}; git log --oneline
+git revert HEAD --no-edit; git log -2
+git revert HEAD~3 --no-edit
+git show ORIG_HEAD --oneline --stat
+=== branches
+git init -q; echo a > a; git add a; git commit -qm A
+git branch
+git branch topic; git branch; git switch topic; git branch
+echo b > b; git add b; git commit -qm B; git switch main; git log --oneline --all --graph
+git branch -d topic; git branch -D topic; git branch nope no-such
+git switch -c other; git branch -m renamed; git branch; git branch --show-current
+git switch main; git switch -; git switch nope; git checkout nope
+git branch renamed
+echo c > c; git add c; git commit -qm C; git branch -v; git switch main; git branch --merged; git branch --no-merged
+git switch --detach HEAD; git status; git switch main; git checkout HEAD~0; git switch -c x HEAD
+echo dirty > a; git switch main; git switch -q renamed; git status -s
+git branch 'bad name'; git branch -d renamed
+=== local changes in the way
+git init -q; echo a > a; git add a; git commit -qm A; git switch -q -c t; echo b > a; git commit -qam B; echo n > n; git add n; git commit -qm N; git switch -q main; echo dirty > a; git switch t
+git restore a; echo x > n; git switch t
+rm n; echo dirty > a; git merge t
+=== fast-forward and true merges
+git init -q; echo a > a; git add a; git commit -qm A; git switch -q -c t; echo b > b; git add b; git commit -qm B; git switch -q main; git merge t; git merge t
+git switch -q -c u; echo c > c; git add c; git commit -qm C; git switch -q main; echo d > d; git add d; git commit -qm D; git merge u; git log --graph --oneline; git log --graph
+git show; git log --oneline --merges; git log --oneline --first-parent; git log --oneline --no-merges
+git switch -q -c v; echo e > e; git add e; git commit -qm E; git switch -q main; git merge --no-ff v; git log --graph --oneline
+git merge nope; git switch -q u; git merge main -m "Custom"; git log --oneline -2
+git revert HEAD; git switch -q main; git reset -q --hard HEAD; git revert -m 1 HEAD --no-edit; git status -s
+git switch -q -c s; echo 1 > s1; git add s1; git commit -qm S1; echo 2 > s2; git add s2; git commit -qm S2; git switch -q main; git merge --squash s; git status -s; git commit -qm Squashed; git log --oneline -2; git merge --ff-only s
+git merge-base main s; git rev-list --count main; git rev-list --count main..s
+=== a conflict, resolved and aborted
+git init -q; printf 'top\nmid\nend\n' > f; git add f; git commit -qm base; git switch -q -c t; printf 'top\nTHEIRS\nend\n' > f; git commit -qam theirs; git switch -q main; printf 'top\nOURS\nend\n' > f; git commit -qam ours; git merge t
+cat f
+git status; git status -s; git diff
+git commit -m no
+git merge --abort; git status; cat f
+git merge t; printf 'top\nBOTH\nend\n' > f; git add f; git status; git commit --no-edit; git log --oneline --graph
+git reset -q --hard HEAD~1; git merge t; git checkout --theirs f; cat f; git add f; git commit -m "Take theirs"; git show -s --format=%P
+git reset -q --hard HEAD~1; git merge -X theirs t; cat f
+git reset -q --hard HEAD~1; git rm -q f; git commit -qm gone; git merge t; git status; git status -s
+=== merges join separate edits in one file
+git init -q; printf '1\n2\n3\n4\n5\n6\n7\n8\n9\n' > f; git add f; git commit -qm base; git switch -q -c t; sed -i 's/9/nine/' f; git commit -qam nine; git switch -q main; sed -i 's/1/one/' f; git commit -qam one; git merge t; cat f
+git switch -q -c x HEAD~1; echo new > g; git add g; git commit -qm g1; git switch -q main; echo other > g; git add g; git commit -qm g2; git merge x; cat g; git status
+=== rebase
+git init -q; echo a > a; git add a; git commit -qm A; git switch -q -c t; echo b > b; git add b; git commit -qm B; echo c > c; git add c; git commit -qm C; git switch -q main; echo d > d; git add d; git commit -qm D; git switch -q t; git rebase main; git log --graph --oneline --all; git reflog -5
+git rebase main; git switch -q main; git merge t; git rebase t
+git switch -q -c u; echo x > a; git commit -qam X; echo y > y; git add y; git commit -qm Y; git switch -q main; echo z > a; git commit -qam Z; git switch -q u; git rebase main
+git status; cat a
+git rebase --continue
+echo xz > a; git add a; git status; git rebase --continue; git log --oneline
+git reset -q --hard ORIG_HEAD; git log --oneline -3
+git rebase main; git rebase --abort; git status; git log --oneline -3
+git rebase main; git rebase --skip; git log --oneline
+echo dirty > y; git rebase main
+git restore y; git switch -q -c v HEAD~1; echo v > v; git add v; git commit -qm V; git rebase --onto main~1 HEAD~1; git log --oneline
+=== interactive rebase
+git init -q; echo a > a; git add a; git commit -qm A; echo b > b; git add b; git commit -qm B; echo c > c; git add c; git commit -qm C; echo d > d; git add d; git commit -qm D; git tag old
+GIT_SEQUENCE_EDITOR="sed -i '2s/pick/fixup/'" git rebase -i HEAD~3; git log --oneline --stat
+git reset -q --hard old; GIT_SEQUENCE_EDITOR="sed -i '2d'" git rebase -i HEAD~3; git log --oneline; ls
+git reset -q --hard old; GIT_SEQUENCE_EDITOR="sed -i '1!G;h;\$!d'" git rebase -i nope
+git reset -q --hard old; echo fix >> b; git commit -qa --fixup HEAD~2; git log --oneline -1; GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash HEAD~4; git log --oneline
+=== cherry-pick
+git init -q; echo a > a; git add a; git commit -qm A; git switch -q -c t; echo b > b; git add b; git commit -qm B; echo c > c; git add c; git commit -qm C; echo a2 > a; git commit -qam A2; git switch -q main; git cherry-pick t~1; git log -1; git log --oneline
+git cherry-pick -x t~2; git log -1
+echo mine > a; git commit -qam mine; git cherry-pick t
+git status
+git cherry-pick --abort; git status -s; git cherry-pick t; echo both > a; git add a; git status; git cherry-pick --continue; git log --oneline
+git reset -q --hard HEAD~4; git cherry-pick main..t; git log --oneline
+git cherry-pick -n t; git status -s; git cherry-pick nope
+=== stash
+git init -q; echo a > a; echo b > b; git add .; git commit -qm A; git stash; echo x >> a; echo y >> b; git add b; echo n > n; git stash; git status -s; git stash list
+git stash show; git stash show -p; git stash pop; git status -s; git stash list
+git stash push -m "my work" -u; git status -s; git stash list; git stash apply; git stash drop; git status -s; git stash pop
+git stash -q; echo other > a; git commit -qam other; git stash pop; git status -s; cat a; git stash list
+git reset -q --hard; git stash drop stash@{0}; git stash drop
+=== tags and describe
+git init -q; echo a > a; git add a; git commit -qm A; git describe; git tag v1; git tag; git tag -a v1.1 -m "First"; git describe; echo b > a; git commit -qam B; git describe; git describe --tags; git tag -n; git show v1.1; git show -s v1
+git tag v0 HEAD~1; git tag -l 'v1*'; git tag v1; git tag -d v1; git tag -d v9; git log --oneline --decorate; git checkout v1.1; git status; git switch -q main; git switch v0
+git cat-file -p v1.1; git rev-parse v1.1; git rev-parse v1.1^{commit}; git log --oneline v1.1..HEAD
+=== ignore files
+git init -q; mkdir -p build src/tmp; echo 1 > build/o; echo 2 > src/a.log; echo 3 > src/keep.log; echo 4 > src/tmp/x; echo 5 > src/m; printf '# comment\nbuild/\n*.log\n!keep.log\n/src/tmp\n' > .gitignore; git status; git status -s; git status --ignored
+git add .; git status -s; git add build/o; git add -f build/o; git status -s; git check-ignore -v build/o src/a.log src/keep.log
+git status -s -uall
+=== blame, grep, search and shortlog
+git init -q; printf 'one\ntwo\nthree\n' > f; git add f; git commit -qm first; sed -i 's/two/TWO/' f; git commit -qam second; echo four >> f; git commit -qam third; git blame f; git blame -L 2,3 f; git blame -s f
+git log -S TWO --oneline; git log --grep=sec --oneline; git log --author=Penguin --oneline -1; git log --author=Nobody; git log --oneline -- f; git log --oneline --reverse; git shortlog HEAD; git shortlog -sn HEAD
+git grep -n T; git grep -c o; git grep -l one; git grep zebra; git grep two HEAD~2; git diff HEAD~2 HEAD; git diff HEAD~2..HEAD --name-status; git diff --shortstat HEAD~1; git log --name-status --oneline; git log --name-only -1
+=== remotes: push, fetch and pull
+git init -q --bare hub.git; git clone hub.git one 2>&1; cd one; git status; echo a > a; git add a; git commit -qm A; git push; cd ..; git clone -q hub.git two; cd two; git log --oneline --decorate; git remote -v; git branch -a; git branch -vv
+echo b > b; git add b; git commit -qm B; git status; git push; cd ../one; git fetch; git status; git log --oneline main..origin/main; git pull; git status
+echo c > c; git add c; git commit -qm C; git push -q; cd ../two; echo d > d; git add d; git commit -qm D; git push
+git pull
+git status; git pull --rebase; git log --oneline; git push
+cd ../one; echo e > e; git add e; git commit -qm E; git fetch; git status; git status -sb; git push; git pull --no-rebase; git commit -q --amend -m Merged; git log --oneline --graph --decorate; git push
+git switch -c topic; echo t > t; git add t; git commit -qm T; git push
+git push -u origin topic; git branch -vv; git push origin nope; git tag v1; git push --tags; git push origin v1
+cd ../two; git fetch; git switch topic; git status; git branch -r; git switch -q main; git pull; git log --oneline -1
+cd ../one; git push origin --delete topic; git push origin --delete topic; cd ../two; git fetch --prune; git branch -vv; git switch topic; git status
+cd ../one; git switch -q main; git commit -q --amend -m "Rewritten"; git push; git push --force-with-lease; cd ../two; git switch -q main; git fetch; git status; git pull --ff-only
+git remote add up ../hub.git; git remote; git remote rename up far; git remote; git remote remove far; git remote remove far; git remote add origin x; git remote get-url origin; git remote show origin
+git push origin :v1; git ls-remote --heads origin; git config --get remote.origin.fetch; git pull --rebase; git log --oneline -3
+=== no upstream and no remote
+git init -q; echo a > a; git add a; git commit -qm A; git push; git pull; git fetch; git push origin main; git branch -u origin/main
+git remote add origin ./nowhere; git fetch; git push; git pull
+=== bisect
+git init -q; echo 1 > n; git add n; git commit -qm c1; echo 2 > n; git commit -qam c2; echo 3 > n; git commit -qam c3; echo 4 > n; git commit -qam c4; echo 5 > n; git commit -qam c5; echo 6 > n; git commit -qam c6; echo 7 > n; git commit -qam c7; echo 8 > n; git commit -qam c8
+git bisect start; git bisect bad; git bisect good HEAD~7
+git status; git bisect good; git bisect bad
+git bisect good; git bisect reset
+git bisect start HEAD HEAD~7; git bisect run grep -q '[1234]' n; git bisect reset
+=== config
+git config user.name; git config --global alias.st "status -s"; git init -q; git config user.name Pip; git config user.name; git config --global user.name; cat .git/config; echo a > a; git st; git config --unset user.name; git config user.name; git config --list --local
+git config nope.nope; echo $?; git -c user.name=Zed commit --allow-empty -m empty; git log -1 --format='%an <%ae>'; git -C .git/.. status -s; git config --global core.editor; echo $?
+git comit; git --version | cut -c1-11; git status --wrong 2>&1 | head -1; cat ~/.gitconfig
+=== worktrees
+git init -q r; cd r; echo a > a; git add a; git commit -qm A; git worktree add ../hot -b hot; git worktree list; cd ../hot; git status; echo h > h; git add h; git commit -qm H; git log --oneline; cd ../r; git log --oneline --all; git branch; git switch hot; git branch -d hot
+git worktree add ../again hot; git worktree add ../again; git worktree list; git worktree remove ../again; git merge hot; git worktree remove ../hot; git worktree list; git branch -d hot; ls ..
+git worktree add ../x -b x; rm -rf ../x; git worktree list; git worktree prune -v; git worktree list
+=== graphs with several branches
+git init -q; echo 0 > r; git add r; git commit -qm root; git switch -q -c a; echo a > a; git add a; git commit -qm a1; git switch -q -c b main; echo b > b; git add b; git commit -qm b1; git switch -q -c c main; echo c > c; git add c; git commit -qm c1; git switch -q main; echo m > m; git add m; git commit -qm m1; git log --graph --oneline --all
+git merge -q a; git log --graph --oneline --all; git merge -q b; git log --graph --oneline --all; git switch -q c; echo c2 >> c; git commit -qam c2; git merge -q main; git log --graph --oneline --all; git log --graph --all --format=%s
+git switch -q main; git merge -q c; git switch -q -c z a; echo z > z; git add z; git commit -qm z1; git merge -q b; git switch -q main; git merge -q z; git log --graph --oneline --all; git log --graph --stat --all --oneline
+=== working in a subfolder
+git init -q; mkdir -p s/t; echo a > a; echo b > s/b; echo c > s/t/c; git add .; git commit -qm A; cd s; echo x >> b; echo y >> ../a; echo n > new; git status; git status -s; git add .; git status -s; git diff --name-only; git ls-files; git commit -qm S; cd t; git rev-parse --show-toplevel; git restore ../../a; git status; git show HEAD:s/b; git log --oneline -- .
+=== rebase, reword-free edit stop and squash message
+git init -q; echo a > a; git add a; git commit -qm A; echo b > b; git add b; git commit -qm B; echo c > c; git add c; git commit -qm C
+GIT_SEQUENCE_EDITOR="sed -i '1s/pick/edit/'" git rebase -i HEAD~2; git status
+echo bb > b; git add b; git commit --amend --no-edit; git rebase --continue; git log --oneline --stat
+GIT_SEQUENCE_EDITOR="sed -i '2s/pick/squash/'" git rebase -i HEAD~2; git log -1; git reflog -3
+=== reverts and picks that conflict
+git init -q; echo 1 > f; git add f; git commit -qm one; echo 2 > f; git commit -qam two; echo 3 > f; git commit -qam three; git revert HEAD~1; git status; cat f
+echo r > f; git add f; git revert --continue; git log --oneline -1; git revert --abort
+git cherry-pick HEAD~1; git cherry-pick --skip; git status
+=== stash with staged files and branches
+git init -q; echo a > a; git add a; git commit -qm A; echo s > a; git add a; echo t > t; git add t; git stash; git stash apply --index; git status -s; git reset -q --hard; git stash branch fix; git status -s; git stash list; git log --oneline --all
+echo 1 > a; git stash push -q -m one; echo 2 > a; git stash push -q -m two; git stash list; git stash show stash@{1} -p; git stash drop 1; git stash list; git stash clear; git stash list; git stash pop
+=== log on ranges and with graphs and stats
+git init -q; echo a > a; git add a; git commit -qm A; git switch -qc t; echo b > b; git add b; git commit -qm B; git switch -q main; echo c > c; git add c; git commit -qm C; git log --oneline main..t; git log --oneline t...main; git log --graph --stat --all; git diff main...t --stat; git diff main t --name-status; git log -1 --format=fuller; git log --since=2026-01-05T10:15:00 --oneline; git log --graph --oneline -- a c
+git shortlog -sne HEAD; git reflog show t; git rev-parse --abbrev-ref HEAD; git show-ref; git branch --contains t; git merge-base --is-ancestor t main; echo $?; git rm -r .; git status -s
+=== pull merges and conflicts
+git init -q --bare h.git; git clone -q h.git x; cd x; echo 1 > f; git add f; git commit -qm one; git push -q; cd ..; git clone -q h.git y; cd y; echo y > f; git commit -qam y; git push -q; cd ../x; echo x > f; git commit -qam x; git pull --rebase
+echo xy > f; git add f; GIT_EDITOR=true git rebase --continue; git push; git log --oneline; git switch -qc feat; echo q > q; git add q; git commit -qm q; git push -q -u origin feat; git switch -q main; git merge -q feat; git branch -d feat; git push origin main feat; git fetch -p; git status -sb
